@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>神秘礼物 + 弹窗 + 自动音乐</title>
+    <style>
+        /* ################## 新增：初始页面样式 ################## */
+        .initial-gift-page {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: #f5f5f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 999999;
+        }
+        .gift-box {
+            background-color: #fff;
+            padding: 30px 40px;
+            border-radius: 12px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        .gift-title {
+            font-size: 22px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+        }
+        .gift-desc {
+            font-size: 16px;
+            color: #666;
+            margin-bottom: 25px;
+        }
+        .confirm-open {
+            padding: 10px 24px;
+            font-size: 16px;
+            background-color: #ff6b6b;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+        .confirm-open:hover {
+            background-color: #ff4757;
+        }
+
+        /* ################## 你的原有 style.css 代码（完全未改） ################## */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            min-height: 100vh;
+            overflow: hidden;
+        }
+        .love-dialog {
+            text-rendering: optimizeLegibility;
+            -webkit-font-smoothing: antialiased;
+            will-change: auto;
+            position: absolute;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+            left: var(--x);
+            top: var(--y);
+            animation: opacity 0.5s ease-in-out forwards;
+            border-radius: .4rem;
+            overflow: hidden;
+            transition: all .2s;
+            cursor: default;
+            transform: var(--final-transform);
+        }
+        .love-dialog:hover{
+            transform: rotate(0) scale(1.02);
+            animation: opacity 0.5s ease-in-out forwards;
+            z-index: 999999;
+        }
+        .love-dialog.destroy {
+            animation: destroy 1s ease-in-out forwards;
+        }
+        @keyframes opacity {
+            0% {
+                opacity: 0;
+            }
+            100% {
+                opacity: 1;
+            }
+        }
+        @keyframes destroy {
+            0% {
+                transform: scale(1) rotate(var(--rotate));
+                opacity: 1;
+            }
+            30% {
+                transform: scale(1.1) rotate(var(--rotate));
+                opacity: 1;
+            }
+            100% {
+                transform: scale(0.1) rotate(30deg) translateY(calc(-2 * var(--y)));
+                opacity: 0;
+            }
+        }
+        .love-dialog h2 {
+            width: 100%;
+            text-align: center;
+            font-weight: 500;
+            background-color: #fff;
+            font-size: 1.2rem;
+            padding: 0.4rem 0;
+        }
+        .content {
+            width: 100%;
+            max-width: 16rem;
+            height: 100%;
+            background-color: var(--bg-color);
+            padding: 1rem;
+        }
+        .close-btn {
+            position: absolute;
+            right: 10px;
+            top: 10px;
+            width: 20px;
+            height: 20px;
+            background-color: rgba(255, 0, 0, 0.5);
+            border-radius: 50%;
+            transition: background-color 0.3s ease;
+            cursor: pointer;
+        }
+        .close-btn:hover {
+            background-color: rgba(255, 0, 0, 0.8);
+        }
+    </style>
+</head>
+<body>
+    <!-- ################## 新增：初始神秘礼物页面 ################## -->
+    <div class="initial-gift-page" id="giftPage">
+        <div class="gift-box">
+            <div class="gift-title">神秘的礼物</div>
+            <div class="gift-desc">您有一份来自李嘉恒送的神秘礼物，确定要打开吗？</div>
+            <button class="confirm-open" id="openBtn">确定</button>
+        </div>
+    </div>
+
+    <!-- ################## 新增：音乐元素（隐藏，自动循环播放） ################## -->
+    <!-- 替换 src 为你的音乐文件路径（MP3/WAV 格式均可） -->
+    <audio id="bgMusic" loop preload="auto" src="与我无关.MP3" style="display: none;">
+        您的浏览器不支持 audio 标签，请更换浏览器重试
+    </audio>
+
+    <script>
+        // ################## 新增：初始页面点击逻辑（关联弹窗+自动音乐） ##################
+        const giftPage = document.getElementById('giftPage');
+        const openBtn = document.getElementById('openBtn');
+        const bgMusic = document.getElementById('bgMusic');
+        
+        // 点击“确定”：隐藏初始页面 + 启动弹窗 + 自动播放音乐
+        openBtn.addEventListener('click', function() {
+            giftPage.style.display = 'none'; // 跳转到弹窗页面
+            main(); // 执行原有弹窗逻辑
+            
+            // 利用用户点击触发音乐（解决浏览器自动播放限制）
+            bgMusic.play().catch(err => {
+                // 若浏览器限制自动播放，仅控制台提示（不影响主功能）
+                console.log('音乐自动播放需手动触发：点击页面任意位置即可播放', err);
+                // 可选：添加“点击页面任意位置播放音乐”的兼容逻辑
+                document.body.addEventListener('click', playMusicOnce, { once: true });
+            });
+        });
+
+        // 兼容逻辑：若首次播放失败，点击页面任意位置再试一次（仅触发一次）
+        function playMusicOnce() {
+            bgMusic.play().catch(err => {
+                console.log('音乐播放失败，请检查文件路径或浏览器设置', err);
+            });
+        }
+
+        // ################## 你的原有 main.js 代码（完全未改） ##################
+        class LoveDialog {
+            bgColor = "";
+            text = "";
+            pos = { x: 0, y: 0 };
+            rotate = {
+                get() {
+                    return randomNum(-10, 10);
+                }
+            };
+            dom = null;
+            static zIndex = 10;
+            constructor(text) {
+                this.bgColor = colorList[randomNum(0, colorList.length)];
+                this.text = text;
+                this.pos = { x: randomNum(0, window.innerWidth - 260), y: randomNum(0, window.innerHeight - 130) };
+            }
+            render() {
+                const inHtml = ` <div class="love-dialog" style="--x:${this.pos.x}px; --y:${this.pos.y}px; --bg-color:${this.bgColor};">
+                            <h2>温馨提示</h2>
+                            <div class="content">
+                                <p>${this.text}</p>
+                            </div>
+                            <span class="close-btn"></span>
+                        </div>`;
+                const tempDiv = document.createElement('div');
+                tempDiv.innerHTML = inHtml;
+                this.dom = tempDiv.querySelector('.love-dialog');
+                const closeBtn = this.dom.querySelector('.close-btn');
+                const anim = this.dom.animate(
+                    [
+                        { transform: `rotate(0deg) scale(0)` },
+                        { transform: `rotate(${this.rotate.get()}deg) scale(1)` },
+                    ],
+                    {
+                        duration: 300,
+                        easing: 'ease-in-out',
+                        fill: 'forwards'
+                    }
+                );
+                anim.onfinish = () => {
+                    const target = anim.effect.target;
+                    const finalTransform = getComputedStyle(target).transform;
+                    anim.cancel();
+                    target.style.setProperty('--final-transform', `${finalTransform}`);
+                };
+                anim.play();
+                this.dom.addEventListener('click', () => {
+                    this.dom.style.zIndex = ++LoveDialog.zIndex;
+                })
+                closeBtn.addEventListener('click', () => {
+                    this.destroy();
+                });
+                document.body.appendChild(this.dom);
+            }
+            async destroy() {
+                if (this.dom) {
+                    this.dom.classList.add('destroy');
+                    await delay(1000);
+                    document.body.removeChild(this.dom);
+                    this.dom = null;
+                }
+            }
+        }
+        const colorList = ["#FFCCCC", "#CCFFCC", "#CCCCFF", "#FFFFCC",
+            "#FFCCFF", "#CCFFFF", "#FFE5CC", "#E5CCFF"];
+        const textList = [
+            "记得吃水果",
+            "今天过得开心嘛",
+            "梦想成真",
+            "记得好好护肤",
+            "顺顺利利",
+            "珍惜每一刻",
+            "天冷了，多穿衣服",
+            "要相信自己奥",
+            "期待下一次见面",
+            "保持好心情",
+            "你超棒的",
+            "学会爱自己，才能更好地爱别人",
+            "好好爱自己",
+            "金榜题名",
+            "别太累啦",
+            "我想你了",
+            "早点休息",
+            "愿所有烦恼都消失",
+            "保持微笑呀",
+            "每天都要元气满满",
+            "多喝水哦~",
+            "偶尔偷懒也好",
+            "记得吃水果",
+            "今天过得开心嘛",
+            "珍惜每一刻",
+            "记得好好护肤",
+            "顺顺利利",
+            "天冷了，多穿衣服",
+            "要相信自己奥",
+            "期待下一次见面",
+            "保持好心情",
+            "你超棒的",
+            "学会爱自己，才能更好地爱别人",
+            "好好爱自己",
+            "金榜题名",
+            "别太累啦",
+            "我想你了",
+            "早点休息",
+            "愿所有烦恼都消失",
+            "保持微笑呀",
+            "每天都要元气满满",
+            "多喝水哦~",
+            "偶尔偷懒也好",
+            "记得吃水果",
+            "今天过得开心嘛",
+            "梦想成真",
+            "记得好好护肤",
+            "顺顺利利",
+            "珍惜每一刻",
+            "天冷了，多穿衣服",
+            "要相信自己奥",
+            "记得吃水果",
+            "今天过得开心嘛",
+            "梦想成真",
+            "记得好好护肤",
+            "顺顺利利",
+            "珍惜每一刻",
+            "天冷了，多穿衣服",
+            "要相信自己奥",
+            "期待下一次见面",
+            "保持好心情",
+            "你超棒的",
+            "学会爱自己，才能更好地爱别人",
+            "好好爱自己",
+            "金榜题名",
+            "别太累啦",
+            "我想你了",
+            "早点休息",
+            "愿所有烦恼都消失",
+            "保持微笑呀",
+            "每天都要元气满满",
+            "多喝水哦~",
+            "偶尔偷懒也好",
+            "记得吃水果",
+            "今天过得开心嘛",
+            "珍惜每一刻",
+            "记得好好护肤",
+            "顺顺利利",
+            "天冷了，多穿衣服",
+            "要相信自己奥",
+            "期待下一次见面",
+            "保持好心情",
+            "你超棒的",
+            "学会爱自己，才能更好地爱别人",
+            "好好爱自己",
+            "金榜题名",
+            "别太累啦",
+            "我想你了",
+            "早点休息",
+            "愿所有烦恼都消失",
+            "保持微笑呀",
+            "每天都要元气满满",
+            "多喝水哦~",
+            "偶尔偷懒也好",
+            "记得吃水果",
+            "今天过得开心嘛",
+            "梦想成真",
+            "记得好好护肤",
+            "顺顺利利",
+            "珍惜每一刻",
+            "天冷了，多穿衣服",
+            "要相信自己奥",
+            "记得吃水果",
+            "今天过得开心嘛",
+            "梦想成真",
+            "记得好好护肤",
+            "顺顺利利",
+            "珍惜每一刻",
+            "天冷了，多穿衣服",
+            "要相信自己奥",
+            "期待下一次见面",
+            "保持好心情",
+            "你超棒的",
+            "学会爱自己，才能更好地爱别人",
+            "好好爱自己",
+            "金榜题名",
+            "别太累啦",
+            "我想你了",
+            "早点休息",
+            "愿所有烦恼都消失",
+            "保持微笑呀",
+            "每天都要元气满满",
+            "多喝水哦~",
+            "偶尔偷懒也好",
+            "记得吃水果",
+            "今天过得开心嘛",
+            "珍惜每一刻",
+            "记得好好护肤",
+            "顺顺利利",
+            "天冷了，多穿衣服",
+            "要相信自己奥",
+            "期待下一次见面",
+            "保持好心情",
+            "你超棒的",
+            "学会爱自己，才能更好地爱别人",
+            "好好爱自己",
+            "金榜题名",
+            "别太累啦",
+            "我想你了",
+            "早点休息",
+            "愿所有烦恼都消失",
+            "保持微笑呀",
+            "每天都要元气满满",
+            "多喝水哦~",
+            "偶尔偷懒也好",
+            "记得吃水果",
+            "今天过得开心嘛",
+            "梦想成真",
+            "记得好好护肤",
+            "顺顺利利",
+            "珍惜每一刻",
+            "天冷了，多穿衣服",
+            "要相信自己奥",
+            "记得吃水果",
+            "今天过得开心嘛",
+            "梦想成真",
+            "记得好好护肤",
+            "顺顺利利",
+            "珍惜每一刻",
+            "天冷了，多穿衣服",
+            "要相信自己奥",
+            "期待下一次见面",
+            "保持好心情",
+            "你超棒的",
+            "学会爱自己，才能更好地爱别人",
+            "好好爱自己",
+            "金榜题名",
+            "别太累啦",
+            "我想你了",
+            "早点休息",
+            "愿所有烦恼都消失",
+            "保持微笑呀",
+            "每天都要元气满满",
+            "多喝水哦~",
+            "偶尔偷懒也好",
+            "记得吃水果",
+            "今天过得开心嘛",
+            "珍惜每一刻",
+            "记得好好护肤",
+            "顺顺利利",
+            "天冷了，多穿衣服",
+            "要相信自己奥",
+            "期待下一次见面",
+            "保持好心情",
+            "你超棒的",
+            "学会爱自己，才能更好地爱别人",
+            "好好爱自己",
+            "金榜题名",
+            "别太累啦",
+            "我想你了",
+            "早点休息",
+            "愿所有烦恼都消失",
+            "保持微笑呀",
+            "每天都要元气满满",
+            "多喝水哦~",
+            "偶尔偷懒也好",
+            "记得吃水果",
+            "今天过得开心嘛",
+            "梦想成真",
+            "记得好好护肤",
+            "顺顺利利",
+            "珍惜每一刻",
+            "天冷了，多穿衣服",
+            "要相信自己奥",
+            "记得吃水果",
+            "今天过得开心嘛",
+            "梦想成真",
+            "记得好好护肤",
+            "顺顺利利",
+            "珍惜每一刻",
+            "天冷了，多穿衣服",
+            "要相信自己奥",
+            "期待下一次见面",
+            "保持好心情",
+            "你超棒的",
+            "学会爱自己，才能更好地爱别人",
+            "好好爱自己",
+            "金榜题名",
+            "别太累啦",
+            "我想你了",
+            "早点休息",
+            "愿所有烦恼都消失",
+            "保持微笑呀",
+            "每天都要元气满满",
+            "多喝水哦~",
+            "偶尔偷懒也好",
+            "记得吃水果",
+            "今天过得开心嘛",
+            "珍惜每一刻",
+            "记得好好护肤",
+            "顺顺利利",
+            "天冷了，多穿衣服",
+            "要相信自己奥",
+            "期待下一次见面",
+            "保持好心情",
+            "你超棒的",
+            "学会爱自己，才能更好地爱别人",
+            "好好爱自己",
+            "金榜题名",
+            "别太累啦",
+            "我想你了",
+            "早点休息",
+            "愿所有烦恼都消失",
+            "保持微笑呀",
+            "每天都要元气满满",
+            "多喝水哦~",
+            "偶尔偷懒也好",
+            "记得吃水果",
+            "今天过得开心嘛",
+            "梦想成真",
+            "记得好好护肤",
+            "顺顺利利",
+            "珍惜每一刻",
+            "天冷了，多穿衣服",
+            "要相信自己奥",
+            "记得吃水果",
+            "今天过得开心嘛",
+            "梦想成真",
+            "记得好好护肤",
+            "顺顺利利",
+            "珍惜每一刻",
+            "天冷了，多穿衣服",
+            "要相信自己奥",
+            "期待下一次见面",
+            "保持好心情",
+            "你超棒的",
+            "学会爱自己，才能更好地爱别人",
+            "好好爱自己",
+            "金榜题名",
+            "别太累啦",
+            "我想你了",
+            "早点休息",
+            "愿所有烦恼都消失",
+            "保持微笑呀",
+            "每天都要元气满满",
+            "多喝水哦~",
+            "偶尔偷懒也好",
+            "记得吃水果",
+            "今天过得开心嘛",
+            "珍惜每一刻",
+            "记得好好护肤",
+            "顺顺利利",
+            "天冷了，多穿衣服",
+            "要相信自己奥",
+            "期待下一次见面",
+            "保持好心情",
+            "你超棒的",
+            "学会爱自己，才能更好地爱别人",
+            "好好爱自己",
+            "金榜题名",
+            "别太累啦",
+            "我想你了",
+            "早点休息",
+            "愿所有烦恼都消失",
+            "保持微笑呀",
+            "每天都要元气满满",
+            "多喝水哦~",
+            "偶尔偷懒也好",
+            "记得吃水果",
+            "今天过得开心嘛",
+            "梦想成真",
+            "记得好好护肤",
+            "顺顺利利",
+            "珍惜每一刻",
+            "天冷了，多穿衣服",
+            "要相信自己奥"
+        ];
+        const grow = (start, end, duration, callback) => {
+            if (start === end || duration <= 0) {
+                callback(end);
+                return;
+            }
+            const startTime = Date.now();
+            const interval = 1000 / 60;
+            const totalChange = end - start;
+            const timer = setInterval(() => {
+                const currentTime = Date.now();
+                const elapsed = currentTime - startTime;
+                if (elapsed >= duration) {
+                    callback(end);
+                    clearInterval(timer);
+                } else {
+                    const progress = elapsed / duration;
+                    const current = start + totalChange * progress;
+                    callback(current);
+                }
+            }, interval);
+        };
+        const randomNum = (min, max) => {
+            return Math.floor(Math.random() * (max - min) + min);
+        }
+        const delay = (time) => {
+            return new Promise(resolve => setTimeout(resolve, time));
+        }
+        const loveDialogList = textList.map(text => new LoveDialog(text));
+        const main = async () => {
+            for (const loveDialog of loveDialogList) {
+                loveDialog.render();
+                await delay(100);
+            }
+        }
+        // 原有代码中的 main() 调用已注释，改为初始页面点击后触发
+        // main();
+    </script>
+</body>
+</html>
